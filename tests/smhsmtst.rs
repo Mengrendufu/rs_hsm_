@@ -1,5 +1,7 @@
 #![allow(non_snake_case)]
 
+#[path = "../examples/smhsmtst/bsp.rs"]
+mod bsp;
 #[path = "../examples/smhsmtst/model.rs"]
 mod model;
 

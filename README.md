@@ -49,7 +49,9 @@ impl App {
 }
 ```
 
-完整状态树与黄金轨迹见 `examples/smhsmtst/`（C `smhsmtst.c` 移植）。
+完整状态树见 `examples/smhsmtst/model.rs`（C `smhsmtst.c` 移植）。
+板级输出和 panic 收口在 `examples/smhsmtst/bsp.rs`（host 用 `print`/`set_hook`，
+固件换成串口和 `#[panic_handler]`）。
 
 ```bash
 cargo test

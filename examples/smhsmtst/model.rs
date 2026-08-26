@@ -7,6 +7,8 @@
 
 use rs_hsm_::{SM_Hsm, SM_HsmState, SM_HsmTrait, SM_RetState, SM_StatePtr};
 
+use super::bsp;
+
 //============================================================================
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SmHsmTstSig {
@@ -37,7 +39,7 @@ pub struct SmHsmTstCtx {
 
 fn BSP_print(me: &mut SmHsmTstCtx, msg: &str) {
     me.trace.push_str(msg);
-    print!("{}", msg);
+    bsp::BSP_write(msg);
 }
 
 //============================================================================
