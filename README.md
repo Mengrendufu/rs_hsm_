@@ -25,9 +25,8 @@ Ctx  impl SM_HsmTrait   // foo、hist、事件类型
 - 浅历史：`SM_Hsm::childState(curr, parent)`
 - 深历史：退出时把 `curr` 存进 `Ctx`
 
-公开契约：`init` 一次；`dispatch` 时必须已是稳定组态（当前态没有未走的
-`init_`）。未绑定就 `dispatch`、重复 `init`、`init_` 目标不是子孙会 panic。
-`SUPER` 到顶仍无人处理，只是丢掉该事件。
+公开契约：`init_` 目标须是子孙；转移的 source 须在活跃路径上。
+未 `init` 就 `dispatch` 是 `Option` 空访问。`SUPER` 到顶仍无人处理，只丢掉该事件。
 
 ## 最小用法
 

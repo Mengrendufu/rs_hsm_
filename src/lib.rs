@@ -136,10 +136,6 @@ where
 
     /// Initialize from `topInitial`, then enter and follow `init_` links.
     pub fn init(&mut self, me: &mut T) {
-        if self.state.is_some() {
-            panic!("HSM init: already initialized");
-        }
-
         let target = T::topInitial(me);
         let mut path = [None; SM_MAX_NEST_DEPTH_];
         let len = collectUntilTop(target, &mut path);
@@ -147,12 +143,11 @@ where
         enterPath(me, &path, len);
         self.state = Some(target);
         self.drillInit(me);
-        self.requireStable();
     }
 
     /// Dispatch an event through the active state chain.
     pub fn dispatch(&mut self, me: &mut T, e: &T::Evt) {
-        let curr = self.requireStable();
+        let curr = self.state.unwrap();
         let mut s = curr;
 
         loop {
@@ -248,15 +243,6 @@ where
         enterPath(me, &path, pathIndex);
         self.state = Some(target);
         self.drillInit(me);
-        self.requireStable();
-    }
-
-    fn requireStable(&self) -> SM_StatePtr<T> {
-        match self.state {
-            Some(s) if s.init_.is_none() => s,
-            Some(_) => panic!("HSM: configuration is not stable"),
-            None => panic!("HSM: not initialized"),
-        }
     }
 }
 
@@ -597,59 +583,6 @@ mod drill {
     fn initTargetMustBeDescendant() {
         let mut hsm = SM_Hsm::new();
         let mut data = Data;
-        Data::init(&mut hsm, &mut data);
-    }
-}
-
-//============================================================================
-#[cfg(test)]
-mod chain {
-    use super::*;
-
-    struct Data;
-
-    fn handler(_me: &mut Data, _e: &()) -> SM_RetState<Data> {
-        SM_RetState::HANDLED
-    }
-
-    static S: SM_HsmState<Data> = SM_HsmState {
-        super_: None,
-        init_: None,
-        entry_: None,
-        exit_: None,
-        handler_: handler,
-    };
-
-    impl SM_HsmTrait for Data {
-        type Evt = ();
-
-        fn topInitial(_me: &mut Self) -> SM_StatePtr<Self> {
-            &S
-        }
-
-        fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self) {
-            hsm.init(me);
-        }
-
-        fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt) {
-            hsm.dispatch(me, e);
-        }
-    }
-
-    #[test]
-    #[should_panic(expected = "not initialized")]
-    fn dispatchRequiresInit() {
-        let mut hsm = SM_Hsm::new();
-        let mut data = Data;
-        Data::dispatch(&mut hsm, &mut data, &());
-    }
-
-    #[test]
-    #[should_panic(expected = "already initialized")]
-    fn initRequiresUnbound() {
-        let mut hsm = SM_Hsm::new();
-        let mut data = Data;
-        Data::init(&mut hsm, &mut data);
         Data::init(&mut hsm, &mut data);
     }
 }
