@@ -28,39 +28,36 @@ pub enum SmHsmTstSig {
     P_SIG,
 }
 
-pub struct SmHsmTstData {
+pub struct SmHsmTstCtx {
     foo: bool,
-    histS2: Option<SM_StatePtr<SmHsmTstData>>,
-    histS22: Option<SM_StatePtr<SmHsmTstData>>,
+    histS2: Option<SM_StatePtr<SmHsmTstCtx>>,
+    histS22: Option<SM_StatePtr<SmHsmTstCtx>>,
     trace: String,
 }
 
-fn BSP_print(me: &mut SmHsmTstData, msg: &str) {
+fn BSP_print(me: &mut SmHsmTstCtx, msg: &str) {
     me.trace.push_str(msg);
     print!("{}", msg);
 }
 
 //============================================================================
-fn SmHsmTst_s1_init_(me: &mut SmHsmTstData) -> SM_StatePtr<SmHsmTstData> {
+fn SmHsmTst_s1_init_(me: &mut SmHsmTstCtx) -> SM_StatePtr<SmHsmTstCtx> {
     BSP_print(me, "s1-INIT.");
     &SmHsmTst_s11
 }
 
-fn SmHsmTst_s1_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s1_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s1-ENTRY.");
 }
 
-fn SmHsmTst_s1_exit_(
-    me: &mut SmHsmTstData,
-    _curr: SM_StatePtr<SmHsmTstData>,
-) {
+fn SmHsmTst_s1_exit_(me: &mut SmHsmTstCtx, _curr: SM_StatePtr<SmHsmTstCtx>) {
     BSP_print(me, "s1-EXIT.");
 }
 
 fn SmHsmTst_s1_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::A_SIG => {
             BSP_print(me, "s1-A    ::");
@@ -78,21 +75,18 @@ fn SmHsmTst_s1_(
     }
 }
 
-fn SmHsmTst_s11_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s11_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s11-ENTRY.");
 }
 
-fn SmHsmTst_s11_exit_(
-    me: &mut SmHsmTstData,
-    _curr: SM_StatePtr<SmHsmTstData>,
-) {
+fn SmHsmTst_s11_exit_(me: &mut SmHsmTstCtx, _curr: SM_StatePtr<SmHsmTstCtx>) {
     BSP_print(me, "s11-EXIT.");
 }
 
 fn SmHsmTst_s11_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::H_SIG => {
             BSP_print(me, "s11-H   ::");
@@ -102,21 +96,18 @@ fn SmHsmTst_s11_(
     }
 }
 
-fn SmHsmTst_s12_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s12_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s12-ENTRY.");
 }
 
-fn SmHsmTst_s12_exit_(
-    me: &mut SmHsmTstData,
-    _curr: SM_StatePtr<SmHsmTstData>,
-) {
+fn SmHsmTst_s12_exit_(me: &mut SmHsmTstCtx, _curr: SM_StatePtr<SmHsmTstCtx>) {
     BSP_print(me, "s12-EXIT.");
 }
 
 fn SmHsmTst_s12_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::I_SIG => {
             BSP_print(me, "s12-I   ::");
@@ -126,24 +117,24 @@ fn SmHsmTst_s12_(
     }
 }
 
-fn SmHsmTst_s2_init_(me: &mut SmHsmTstData) -> SM_StatePtr<SmHsmTstData> {
+fn SmHsmTst_s2_init_(me: &mut SmHsmTstCtx) -> SM_StatePtr<SmHsmTstCtx> {
     BSP_print(me, "s2-INIT.");
     &SmHsmTst_s221
 }
 
-fn SmHsmTst_s2_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s2_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s2-ENTRY.");
 }
 
-fn SmHsmTst_s2_exit_(me: &mut SmHsmTstData, curr: SM_StatePtr<SmHsmTstData>) {
+fn SmHsmTst_s2_exit_(me: &mut SmHsmTstCtx, curr: SM_StatePtr<SmHsmTstCtx>) {
     BSP_print(me, "s2-EXIT.");
     me.histS2 = Some(SM_Hsm::childState(curr, &SmHsmTst_s2));
 }
 
 fn SmHsmTst_s2_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::F_SIG => {
             BSP_print(me, "s2-F    ::");
@@ -161,21 +152,18 @@ fn SmHsmTst_s2_(
     }
 }
 
-fn SmHsmTst_s21_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s21_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s21-ENTRY.");
 }
 
-fn SmHsmTst_s21_exit_(
-    me: &mut SmHsmTstData,
-    _curr: SM_StatePtr<SmHsmTstData>,
-) {
+fn SmHsmTst_s21_exit_(me: &mut SmHsmTstCtx, _curr: SM_StatePtr<SmHsmTstCtx>) {
     BSP_print(me, "s21-EXIT.");
 }
 
 fn SmHsmTst_s21_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::J_SIG => {
             BSP_print(me, "s21-J   ::");
@@ -185,27 +173,24 @@ fn SmHsmTst_s21_(
     }
 }
 
-fn SmHsmTst_s22_init_(me: &mut SmHsmTstData) -> SM_StatePtr<SmHsmTstData> {
+fn SmHsmTst_s22_init_(me: &mut SmHsmTstCtx) -> SM_StatePtr<SmHsmTstCtx> {
     BSP_print(me, "s22-INIT.");
     &SmHsmTst_s221
 }
 
-fn SmHsmTst_s22_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s22_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s22-ENTRY.");
 }
 
-fn SmHsmTst_s22_exit_(
-    me: &mut SmHsmTstData,
-    curr: SM_StatePtr<SmHsmTstData>,
-) {
+fn SmHsmTst_s22_exit_(me: &mut SmHsmTstCtx, curr: SM_StatePtr<SmHsmTstCtx>) {
     BSP_print(me, "s22-EXIT.");
     me.histS22 = Some(curr);
 }
 
 fn SmHsmTst_s22_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::E_SIG => {
             if !me.foo {
@@ -228,21 +213,21 @@ fn SmHsmTst_s22_(
     }
 }
 
-fn SmHsmTst_s221_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s221_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s221-ENTRY.");
 }
 
 fn SmHsmTst_s221_exit_(
-    me: &mut SmHsmTstData,
-    _curr: SM_StatePtr<SmHsmTstData>,
+    me: &mut SmHsmTstCtx,
+    _curr: SM_StatePtr<SmHsmTstCtx>,
 ) {
     BSP_print(me, "s221-EXIT.");
 }
 
 fn SmHsmTst_s221_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::B_SIG => {
             BSP_print(me, "s221-B  ::");
@@ -273,21 +258,21 @@ fn SmHsmTst_s221_(
     }
 }
 
-fn SmHsmTst_s222_entry_(me: &mut SmHsmTstData) {
+fn SmHsmTst_s222_entry_(me: &mut SmHsmTstCtx) {
     BSP_print(me, "s222-ENTRY.");
 }
 
 fn SmHsmTst_s222_exit_(
-    me: &mut SmHsmTstData,
-    _curr: SM_StatePtr<SmHsmTstData>,
+    me: &mut SmHsmTstCtx,
+    _curr: SM_StatePtr<SmHsmTstCtx>,
 ) {
     BSP_print(me, "s222-EXIT.");
 }
 
 fn SmHsmTst_s222_(
-    me: &mut SmHsmTstData,
+    me: &mut SmHsmTstCtx,
     e: &SmHsmTstSig,
-) -> SM_RetState<SmHsmTstData> {
+) -> SM_RetState<SmHsmTstCtx> {
     match e {
         SmHsmTstSig::P_SIG => {
             BSP_print(me, "s222-P  ::");
@@ -297,7 +282,7 @@ fn SmHsmTst_s222_(
     }
 }
 
-static SmHsmTst_s1: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s1: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: None,
     init_: Some(SmHsmTst_s1_init_),
     entry_: Some(SmHsmTst_s1_entry_),
@@ -305,7 +290,7 @@ static SmHsmTst_s1: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s1_,
 };
 
-static SmHsmTst_s11: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s11: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: Some(&SmHsmTst_s1),
     init_: None,
     entry_: Some(SmHsmTst_s11_entry_),
@@ -313,7 +298,7 @@ static SmHsmTst_s11: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s11_,
 };
 
-static SmHsmTst_s12: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s12: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: Some(&SmHsmTst_s1),
     init_: None,
     entry_: Some(SmHsmTst_s12_entry_),
@@ -321,7 +306,7 @@ static SmHsmTst_s12: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s12_,
 };
 
-static SmHsmTst_s2: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s2: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: None,
     init_: Some(SmHsmTst_s2_init_),
     entry_: Some(SmHsmTst_s2_entry_),
@@ -329,7 +314,7 @@ static SmHsmTst_s2: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s2_,
 };
 
-static SmHsmTst_s21: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s21: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: Some(&SmHsmTst_s2),
     init_: None,
     entry_: Some(SmHsmTst_s21_entry_),
@@ -337,7 +322,7 @@ static SmHsmTst_s21: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s21_,
 };
 
-static SmHsmTst_s22: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s22: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: Some(&SmHsmTst_s2),
     init_: Some(SmHsmTst_s22_init_),
     entry_: Some(SmHsmTst_s22_entry_),
@@ -345,7 +330,7 @@ static SmHsmTst_s22: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s22_,
 };
 
-static SmHsmTst_s221: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s221: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: Some(&SmHsmTst_s22),
     init_: None,
     entry_: Some(SmHsmTst_s221_entry_),
@@ -353,7 +338,7 @@ static SmHsmTst_s221: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s221_,
 };
 
-static SmHsmTst_s222: SM_HsmState<SmHsmTstData> = SM_HsmState {
+static SmHsmTst_s222: SM_HsmState<SmHsmTstCtx> = SM_HsmState {
     super_: Some(&SmHsmTst_s22),
     init_: None,
     entry_: Some(SmHsmTst_s222_entry_),
@@ -361,7 +346,7 @@ static SmHsmTst_s222: SM_HsmState<SmHsmTstData> = SM_HsmState {
     handler_: SmHsmTst_s222_,
 };
 
-impl SM_HsmTrait for SmHsmTstData {
+impl SM_HsmTrait for SmHsmTstCtx {
     type Evt = SmHsmTstSig;
 
     fn topInitial(me: &mut Self) -> SM_StatePtr<Self> {
@@ -383,15 +368,15 @@ impl SM_HsmTrait for SmHsmTstData {
 
 /// AO shell: engine and data sit side by side.
 pub struct SmHsmTst {
-    hsm: SM_Hsm<SmHsmTstData>,
-    data: SmHsmTstData,
+    hsm: SM_Hsm<SmHsmTstCtx>,
+    aoCtx: SmHsmTstCtx,
 }
 
 impl SmHsmTst {
     pub fn new() -> Self {
         Self {
             hsm: SM_Hsm::new(),
-            data: SmHsmTstData {
+            aoCtx: SmHsmTstCtx {
                 foo: false,
                 histS2: None,
                 histS22: None,
@@ -401,19 +386,19 @@ impl SmHsmTst {
     }
 
     pub fn init(&mut self) {
-        SmHsmTstData::init(&mut self.hsm, &mut self.data);
+        SmHsmTstCtx::init(&mut self.hsm, &mut self.aoCtx);
     }
 
     pub fn dispatch(&mut self, e: &SmHsmTstSig) {
-        SmHsmTstData::dispatch(&mut self.hsm, &mut self.data, e);
+        SmHsmTstCtx::dispatch(&mut self.hsm, &mut self.aoCtx, e);
     }
 
     pub fn print(&mut self, msg: &str) {
-        BSP_print(&mut self.data, msg);
+        BSP_print(&mut self.aoCtx, msg);
     }
 
     pub fn intoTrace(self) -> String {
-        self.data.trace
+        self.aoCtx.trace
     }
 }
 
