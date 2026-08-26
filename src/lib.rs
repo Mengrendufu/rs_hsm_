@@ -10,61 +10,56 @@
 #![no_std]
 #![allow(non_camel_case_types, non_snake_case)]
 
-//============================================================================
-mod sm_assert;
-pub use sm_assert::SM_AssertHandler;
-pub use sm_assert::SM_AssertInfo;
-pub use sm_assert::SM_onAssert;
-pub use sm_assert::SM_setOnAssert;
-use sm_assert::{
-    DBC_ASSERT, DBC_ENSURE, DBC_ERROR, DBC_INVARIANT, DBC_REQUIRE, SM_ASSERT_COLLECT_TO_TOP_DEPTH,
-    SM_ASSERT_COLLECT_UNTIL_CURR_DEPTH, SM_ASSERT_INIT_TARGET_DESCENDANT,
-    SM_ASSERT_NOT_INITIALIZED, SM_ASSERT_PATH_SLOT, SM_ASSERT_PUBLIC_TRANSITION_SOURCE,
-    SM_ASSERT_TRANSITION_SOURCE,
-};
-//............................................................................
 use core::ptr;
 
 //============================================================================
-// Trait contract
+// Trait contract (implemented by handler data, not by the engine)
 //============================================================================
 
-/// HSM trait implemented by the user.
+const SM_MAX_NEST_DEPTH_: usize = 5;
+
+/// Implemented by the data object that state actions mutate.
 ///
-/// This is the Rust equivalent of the C-side naming contract that binds:
-/// object type, event type, and top initial transition.
+/// Compose `SM_Hsm<Self>` *beside* this type. Do not embed the
+/// engine in `Self`. `init` / `dispatch` are the AO wrappers:
+/// preprocess, then call the engine.
 pub trait SM_HsmTrait: Sized + 'static {
-    /// Concrete object type that owns the HSM instance and user data.
-    type ActiveObject;
-    /// Concrete event type dispatched to this HSM.
-    type AO_Evt;
+    /// Event type dispatched to this HSM.
+    type Evt;
 
     /// Return the top-most initial transition target.
-    fn TOP_initial(me: &mut Self::ActiveObject) -> SM_StatePtr<Self>;
+    fn topInitial(me: &mut Self) -> SM_StatePtr<Self>;
+
+    /// AO-level init. Setup `me`, then call `hsm.init(me)`.
+    fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self);
+
+    /// AO-level dispatch. Preprocess `e`, then call
+    /// `hsm.dispatch(me, e)` if needed.
+    fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt);
 }
 
 //============================================================================
-// State descriptor
+// State descriptor (static pointer-tree node)
 //============================================================================
 
-/// C-style `SM_StatePtr`: pointer to a static state descriptor.
-///
-/// `T` is constrained by `SM_HsmState<T>`, which requires `SM_HsmTrait`.
+/// Pointer to a static state descriptor row.
 pub type SM_StatePtr<T> = &'static SM_HsmState<T>;
 
-/// Entry/exit action function pointer.
-pub type SM_ActionHandler<ActiveObject> = fn(me: &mut ActiveObject);
+/// Entry action: mutates the data object.
+pub type SM_ActionHandler<T> = fn(me: &mut T);
 
-/// Initial transition function pointer.
-pub type SM_InitHandler<T> = fn(
-    me: &mut <T as SM_HsmTrait>::ActiveObject
-) -> SM_StatePtr<T>;
+/// Exit action: mutates the data object. `curr` is the active leaf,
+/// still unchanged during the exit walk (C `me->curr`).
+pub type SM_ExitHandler<T> = fn(me: &mut T, curr: SM_StatePtr<T>);
 
-/// State event handler function pointer.
-pub type SM_StateHandler<T> = fn(
-    me: &mut <T as SM_HsmTrait>::ActiveObject,
-    e: &<T as SM_HsmTrait>::AO_Evt
-) -> SM_RetState<T>;
+/// Initial-transition action: mutates the data object, returns the
+/// child target.
+pub type SM_InitHandler<T> = fn(me: &mut T) -> SM_StatePtr<T>;
+
+/// State handler: mutates the data object, reads the event by
+/// reference.
+pub type SM_StateHandler<T> =
+    fn(me: &mut T, e: &<T as SM_HsmTrait>::Evt) -> SM_RetState<T>;
 
 /// Return value from a state handler.
 #[derive(Clone, Copy)]
@@ -72,122 +67,200 @@ pub enum SM_RetState<T>
 where
     T: SM_HsmTrait,
 {
-    /// Event handled and machine remains in current state.
-    Handled,
+    /// Event handled; machine remains in current state.
+    HANDLED,
     /// Bubble event handling to the parent state.
-    Super,
+    SUPER,
     /// Transition to a new state pointer.
-    Tran(SM_StatePtr<T>),
+    TRAN(SM_StatePtr<T>),
+    /// History restore; dispatch treats this like `TRAN`.
+    HIST(SM_StatePtr<T>),
 }
 
-/// Static state descriptor.
-///
-/// This mirrors the C `SM_HsmState` table row: parent link, optional initial
-/// transition, optional entry/exit actions, and the concrete state handler.
+/// Static state descriptor: one node in the pointer tree.
 pub struct SM_HsmState<T>
 where
     T: SM_HsmTrait,
 {
-    /// Parent state in the hierarchy. `None` means the top state.
+    /// Parent state. `None` means the top state.
     pub super_: Option<SM_StatePtr<T>>,
     /// Optional initial transition taken after entering this state.
     pub init_: Option<SM_InitHandler<T>>,
     /// Optional action called when entering this state.
-    pub entry_: Option<SM_ActionHandler<<T as SM_HsmTrait>::ActiveObject>>,
+    pub entry_: Option<SM_ActionHandler<T>>,
     /// Optional action called when exiting this state.
-    pub exit_: Option<SM_ActionHandler<<T as SM_HsmTrait>::ActiveObject>>,
-    /// Handler that consumes events, bubbles to super, or requests transition.
+    pub exit_: Option<SM_ExitHandler<T>>,
+    /// Handler that consumes events, bubbles to super, or requests
+    /// transition.
     pub handler_: SM_StateHandler<T>,
 }
 
 //============================================================================
-// Path operations
+// HSM engine: composed beside the data object
 //============================================================================
 
-struct SM_PathOps;
-
-impl SM_PathOps {
-    #[inline(always)]
-    fn slot<T, const SM_MAX_NEST_DEPTH_: usize>(
-        path: &[Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
-        idx: usize,
-    ) -> SM_StatePtr<T>
-    where
-        T: SM_HsmTrait,
-    {
-        match path[idx] {
-            Some(state) => state,
-            None => DBC_ASSERT!(SM_ASSERT_PATH_SLOT),
-        }
-    }
-
-    fn collect_to_top<T, const SM_MAX_NEST_DEPTH_: usize>(
-        target: SM_StatePtr<T>,
-        path: &mut [Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
-    ) -> usize
-    where
-        T: SM_HsmTrait,
-    {
-        let mut len = 0usize;
-        let mut cursor = Some(target);
-
-        while let Some(s) = cursor {
-            DBC_INVARIANT!(SM_ASSERT_COLLECT_TO_TOP_DEPTH, len < SM_MAX_NEST_DEPTH_);
-            path[len] = Some(s);
-            len += 1;
-            cursor = s.super_;
-        }
-
-        len
-    }
-
-    fn collect_until_curr<T, const SM_MAX_NEST_DEPTH_: usize>(
-        curr: SM_StatePtr<T>,
-        target: SM_StatePtr<T>,
-        path: &mut [Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
-    ) -> usize
-    where
-        T: SM_HsmTrait,
-    {
-        let mut len = 0usize;
-        let mut cursor = Some(target);
-        let mut reached_curr = false;
-
-        while let Some(s) = cursor {
-            if ptr::eq(s, curr) {
-                reached_curr = true;
-                break;
-            }
-
-            DBC_INVARIANT!(SM_ASSERT_COLLECT_UNTIL_CURR_DEPTH, len < SM_MAX_NEST_DEPTH_);
-            path[len] = Some(s);
-            len += 1;
-            cursor = s.super_;
-        }
-
-        DBC_ENSURE!(SM_ASSERT_INIT_TARGET_DESCENDANT, reached_curr);
-
-        len
-    }
-}
-
-//============================================================================
-// HSM engine
-//============================================================================
-
-/// Minimal embeddable hierarchical state machine container.
-///
-/// Keep one value as a plain field in user structs:
-/// `sm_hsm_: SM_Hsm<MyTrait, 5>`.
-pub struct SM_Hsm<T, const SM_MAX_NEST_DEPTH_: usize = 5>
+/// Runtime engine. Owns only the current state pointer.
+pub struct SM_Hsm<T>
 where
     T: SM_HsmTrait,
 {
-    /// Current active state pointer.
-    curr: Option<SM_StatePtr<T>>,
+    state: Option<SM_StatePtr<T>>,
 }
 
-impl<T, const SM_MAX_NEST_DEPTH_: usize> Default for SM_Hsm<T, SM_MAX_NEST_DEPTH_>
+impl<T> SM_Hsm<T>
+where
+    T: SM_HsmTrait,
+{
+    /// Direct child of `parent` on the path from `curr` (shallow
+    /// history). Same role as C `SM_Hsm_childState_`.
+    pub fn childState(
+        curr: SM_StatePtr<T>,
+        parent: SM_StatePtr<T>,
+    ) -> SM_StatePtr<T> {
+        let mut s = Some(curr);
+        while let Some(state) = s {
+            if let Some(super_) = state.super_ {
+                if ptr::eq(super_, parent) {
+                    return state;
+                }
+            }
+            s = state.super_;
+        }
+        panic!("HSM childState: parent not on active path");
+    }
+
+    /// Create an empty HSM. Call `init` before dispatching events.
+    pub const fn new() -> Self {
+        Self { state: None }
+    }
+
+    /// Initialize from `topInitial`, then enter and follow `init_` links.
+    pub fn init(&mut self, me: &mut T) {
+        if self.state.is_some() {
+            panic!("HSM init: already initialized");
+        }
+
+        let target = T::topInitial(me);
+        let mut path = [None; SM_MAX_NEST_DEPTH_];
+        let len = collectUntilTop(target, &mut path);
+
+        enterPath(me, &path, len);
+        self.state = Some(target);
+        self.drillInit(me);
+        self.requireStable();
+    }
+
+    /// Dispatch an event through the active state chain.
+    pub fn dispatch(&mut self, me: &mut T, e: &T::Evt) {
+        let curr = self.requireStable();
+        let mut s = curr;
+
+        loop {
+            match (s.handler_)(me, e) {
+                SM_RetState::HANDLED => return,
+                SM_RetState::SUPER => match s.super_ {
+                    Some(super_) => s = super_,
+                    None => return,
+                },
+                SM_RetState::TRAN(target) | SM_RetState::HIST(target) => {
+                    self.transition(me, curr, s, target);
+                    return;
+                }
+            }
+        }
+    }
+
+    fn drillInit(&mut self, me: &mut T) {
+        let mut path = [None; SM_MAX_NEST_DEPTH_];
+
+        loop {
+            let curr = self.state.unwrap();
+            let Some(init_) = curr.init_ else {
+                break;
+            };
+
+            let target = init_(me);
+            let len = collectUntilCurr(curr, target, &mut path);
+
+            let mut idx = len;
+            while idx > 0 {
+                idx -= 1;
+                let s = path[idx].unwrap();
+                self.state = Some(s);
+                if let Some(entry_) = s.entry_ {
+                    entry_(me);
+                }
+            }
+        }
+    }
+
+    fn transition(
+        &mut self,
+        me: &mut T,
+        curr: SM_StatePtr<T>,
+        source: SM_StatePtr<T>,
+        target: SM_StatePtr<T>,
+    ) {
+        let mut path = [None; SM_MAX_NEST_DEPTH_];
+        let len = collectUntilTop(target, &mut path);
+
+        let mut pathIndex = 0usize;
+        let mut reachedSource = false;
+        let mut lcaFound = false;
+        let mut s = curr;
+
+        loop {
+            if ptr::eq(s, source) {
+                reachedSource = true;
+            }
+
+            if reachedSource
+                && !(ptr::eq(s, source) && ptr::eq(target, source))
+            {
+                for idx in 0..len {
+                    let ancestor = path[idx].unwrap();
+                    if ptr::eq(s, ancestor) {
+                        lcaFound = true;
+                        pathIndex = idx;
+                        break;
+                    }
+                }
+            }
+
+            if lcaFound {
+                break;
+            }
+
+            if let Some(exit_) = s.exit_ {
+                exit_(me, curr);
+            }
+
+            match s.super_ {
+                Some(super_) => s = super_,
+                None if reachedSource => {
+                    pathIndex = len;
+                    break;
+                }
+                None => panic!("HSM transition: source not on active path"),
+            }
+        }
+
+        enterPath(me, &path, pathIndex);
+        self.state = Some(target);
+        self.drillInit(me);
+        self.requireStable();
+    }
+
+    fn requireStable(&self) -> SM_StatePtr<T> {
+        match self.state {
+            Some(s) if s.init_.is_none() => s,
+            Some(_) => panic!("HSM: configuration is not stable"),
+            None => panic!("HSM: not initialized"),
+        }
+    }
+}
+
+impl<T> Default for SM_Hsm<T>
 where
     T: SM_HsmTrait,
 {
@@ -196,178 +269,387 @@ where
     }
 }
 
-impl<T, const SM_MAX_NEST_DEPTH_: usize> SM_Hsm<T, SM_MAX_NEST_DEPTH_>
-where
-    T: SM_HsmTrait,
-{
-    /// Create an empty HSM container. Call `init` before dispatching events.
-    pub const fn new() -> Self {
-        Self { curr: None }
+//============================================================================
+// Path helpers
+//============================================================================
+
+fn collectUntilTop<T: SM_HsmTrait>(
+    target: SM_StatePtr<T>,
+    path: &mut [Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
+) -> usize {
+    let mut len = 0usize;
+    let mut cursor = Some(target);
+
+    while let Some(s) = cursor {
+        path[len] = Some(s);
+        len += 1;
+        cursor = s.super_;
     }
 
-    /// Read current state (mostly for diagnostics/tests).
-    pub fn curr(&self) -> Option<SM_StatePtr<T>> {
-        self.curr
-    }
+    len
+}
 
-    /// Initialize from `TOP_initial`, entering all ancestors then walking init links.
-    pub fn init(&mut self, me: &mut T::ActiveObject) {
-        let target = T::TOP_initial(me);
-        let mut path = [None; SM_MAX_NEST_DEPTH_];
-        let len = SM_PathOps::collect_to_top::<T, SM_MAX_NEST_DEPTH_>(target, &mut path);
+fn collectUntilCurr<T: SM_HsmTrait>(
+    curr: SM_StatePtr<T>,
+    target: SM_StatePtr<T>,
+    path: &mut [Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
+) -> usize {
+    let mut len = 0usize;
+    let mut cursor = Some(target);
 
-        self.enter_primary_path(me, &path, len);
-        self.curr = Some(target);
-        self.follow_init_chain(me);
-    }
-
-    /// Dispatch an event through the active state chain.
-    pub fn dispatch(&mut self, me: &mut T::ActiveObject, e: &T::AO_Evt) {
-        let mut s = DBC_REQUIRE!(SM_ASSERT_NOT_INITIALIZED, self.curr);
-
-        loop {
-            match (s.handler_)(me, e) {
-                SM_RetState::Handled => return,
-                SM_RetState::Super => match s.super_ {
-                    Some(super_) => s = super_,
-                    None => return,
-                },
-                SM_RetState::Tran(target) => {
-                    let curr = DBC_REQUIRE!(SM_ASSERT_NOT_INITIALIZED, self.curr);
-                    self.transition_from_active(me, s, target, curr);
-                    return;
-                }
+    while let Some(s) = cursor {
+        if ptr::eq(s, curr) {
+            if len == 0 {
+                panic!("HSM drillInit: init_ target is not a descendant");
             }
+            return len;
+        }
+        path[len] = Some(s);
+        len += 1;
+        cursor = s.super_;
+    }
+
+    panic!("HSM drillInit: init_ target is not a descendant")
+}
+
+fn enterPath<T: SM_HsmTrait>(
+    me: &mut T,
+    path: &[Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
+    mut idx: usize,
+) {
+    while idx > 0 {
+        idx -= 1;
+        let s = path[idx].unwrap();
+        if let Some(entry_) = s.entry_ {
+            entry_(me);
+        }
+    }
+}
+
+//============================================================================
+#[cfg(test)]
+mod usage {
+    use super::*;
+
+    struct Mini {
+        log: u8,
+    }
+
+    struct MiniApp {
+        hsm: SM_Hsm<Mini>,
+        data: Mini,
+    }
+
+    fn miniSInit(me: &mut Mini) -> SM_StatePtr<Mini> {
+        me.log |= 0b0001;
+        &MINI_CHILD
+    }
+
+    fn miniSEntry(me: &mut Mini) {
+        me.log |= 0b0010;
+    }
+
+    fn miniS(_me: &mut Mini, _e: &()) -> SM_RetState<Mini> {
+        SM_RetState::SUPER
+    }
+
+    fn miniChildEntry(me: &mut Mini) {
+        me.log |= 0b10000;
+    }
+
+    fn miniChildExit(me: &mut Mini, _curr: SM_StatePtr<Mini>) {
+        me.log |= 0b0100;
+    }
+
+    fn miniChild(me: &mut Mini, _e: &()) -> SM_RetState<Mini> {
+        me.log |= 0b1000;
+        SM_RetState::TRAN(&MINI_S)
+    }
+
+    static MINI_S: SM_HsmState<Mini> = SM_HsmState {
+        super_: None,
+        init_: Some(miniSInit),
+        entry_: Some(miniSEntry),
+        exit_: None,
+        handler_: miniS,
+    };
+
+    static MINI_CHILD: SM_HsmState<Mini> = SM_HsmState {
+        super_: Some(&MINI_S),
+        init_: None,
+        entry_: Some(miniChildEntry),
+        exit_: Some(miniChildExit),
+        handler_: miniChild,
+    };
+
+    impl SM_HsmTrait for Mini {
+        type Evt = ();
+
+        fn topInitial(_me: &mut Self) -> SM_StatePtr<Self> {
+            &MINI_S
+        }
+
+        fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self) {
+            me.log = 0;
+            hsm.init(me);
+        }
+
+        fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt) {
+            hsm.dispatch(me, e);
         }
     }
 
-    /// Execute a transition from `source` to `target`.
-    pub fn transition(
-        &mut self,
-        me: &mut T::ActiveObject,
-        source: SM_StatePtr<T>,
-        target: SM_StatePtr<T>,
-    ) {
-        let curr = DBC_REQUIRE!(SM_ASSERT_NOT_INITIALIZED, self.curr);
-        self.require_source_on_active_path(curr, source);
-        self.transition_from_active(me, source, target, curr);
-    }
-
-    fn transition_from_active(
-        &mut self,
-        me: &mut T::ActiveObject,
-        source: SM_StatePtr<T>,
-        target: SM_StatePtr<T>,
-        curr: SM_StatePtr<T>,
-    ) {
-        let mut path = [None; SM_MAX_NEST_DEPTH_];
-        let len = SM_PathOps::collect_to_top::<T, SM_MAX_NEST_DEPTH_>(target, &mut path);
-
-        let mut path_index = 0usize;
-        let mut reached_source = false;
-        let mut lca_found = false;
-        let mut s = curr;
-
-        loop {
-            if ptr::eq(s, source) {
-                reached_source = true;
-            }
-
-            if reached_source && !(ptr::eq(s, source) && ptr::eq(target, source)) {
-                for idx in 0..len {
-                    let ancestor = SM_PathOps::slot::<T, SM_MAX_NEST_DEPTH_>(&path, idx);
-
-                    if ptr::eq(s, ancestor) {
-                        lca_found = true;
-                        path_index = idx;
-                        break;
-                    }
-                }
-            }
-
-            if lca_found {
-                break;
-            }
-
-            if let Some(exit_) = s.exit_ {
-                exit_(me);
-            }
-
-            match s.super_ {
-                Some(super_) => s = super_,
-                None if reached_source => {
-                    path_index = len;
-                    break;
-                }
-                None => {
-                    DBC_ERROR!(SM_ASSERT_TRANSITION_SOURCE);
-                }
-            }
+    impl MiniApp {
+        fn init(&mut self) {
+            Mini::init(&mut self.hsm, &mut self.data);
         }
 
-        while path_index > 0 {
-            path_index -= 1;
-            let s = SM_PathOps::slot::<T, SM_MAX_NEST_DEPTH_>(&path, path_index);
-            if let Some(entry_) = s.entry_ {
-                entry_(me);
-            }
-        }
-
-        self.curr = Some(target);
-        self.follow_init_chain(me);
-    }
-
-    fn require_source_on_active_path(&self, mut s: SM_StatePtr<T>, source: SM_StatePtr<T>) {
-        loop {
-            if ptr::eq(s, source) {
-                return;
-            }
-
-            match s.super_ {
-                Some(super_) => s = super_,
-                None => DBC_ASSERT!(SM_ASSERT_PUBLIC_TRANSITION_SOURCE),
-            }
+        fn dispatch(&mut self, e: &()) {
+            Mini::dispatch(&mut self.hsm, &mut self.data, e);
         }
     }
 
-    fn follow_init_chain(&mut self, me: &mut T::ActiveObject) {
-        let mut path = [None; SM_MAX_NEST_DEPTH_];
-        loop {
-            let init_ = DBC_REQUIRE!(SM_ASSERT_NOT_INITIALIZED, self.curr).init_;
+    #[test]
+    fn actionsMutateTheData() {
+        let mut app = MiniApp {
+            hsm: SM_Hsm::new(),
+            data: Mini { log: 0 },
+        };
 
-            let Some(init_) = init_ else {
-                break;
-            };
-            let target = init_(me);
-            let curr = DBC_REQUIRE!(SM_ASSERT_NOT_INITIALIZED, self.curr);
-            let len =
-                SM_PathOps::collect_until_curr::<T, SM_MAX_NEST_DEPTH_>(curr, target, &mut path);
+        app.init();
+        assert_eq!(app.data.log, 0b0001 | 0b0010 | 0b10000);
 
-            let mut idx = len;
-            while idx > 0 {
-                idx -= 1;
-                let s = SM_PathOps::slot::<T, SM_MAX_NEST_DEPTH_>(&path, idx);
-                self.curr = Some(s);
-                if let Some(entry_) = s.entry_ {
-                    entry_(me);
-                }
-            }
+        app.dispatch(&());
+        assert_eq!(app.data.log, 0b0001 | 0b0010 | 0b10000 | 0b1000 | 0b0100);
+    }
+}
+
+//============================================================================
+#[cfg(test)]
+mod hist {
+    use super::*;
+
+    const AT_S: u8 = 1;
+    const AT_A: u8 = 2;
+    const AT_OUT: u8 = 4;
+
+    enum HistEvt {
+        LEAVE,
+        RESTORE,
+    }
+
+    struct HistData {
+        histS: Option<SM_StatePtr<HistData>>,
+        at: u8,
+    }
+
+    fn histSInit(_me: &mut HistData) -> SM_StatePtr<HistData> {
+        &HIST_A
+    }
+
+    fn histSEntry(me: &mut HistData) {
+        me.at = AT_S;
+    }
+
+    fn histSExit(me: &mut HistData, curr: SM_StatePtr<HistData>) {
+        me.histS = Some(SM_Hsm::childState(curr, &HIST_S));
+    }
+
+    fn histS(_me: &mut HistData, e: &HistEvt) -> SM_RetState<HistData> {
+        match e {
+            HistEvt::LEAVE => SM_RetState::TRAN(&HIST_OUT),
+            HistEvt::RESTORE => SM_RetState::SUPER,
         }
     }
 
-    fn enter_primary_path(
-        &self,
-        me: &mut T::ActiveObject,
-        path: &[Option<SM_StatePtr<T>>; SM_MAX_NEST_DEPTH_],
-        len: usize,
-    ) {
-        let mut idx = len;
-        while idx > 0 {
-            idx -= 1;
-            let s = SM_PathOps::slot::<T, SM_MAX_NEST_DEPTH_>(path, idx);
-            if let Some(entry_) = s.entry_ {
-                entry_(me);
-            }
+    fn histAEntry(me: &mut HistData) {
+        me.at = AT_A;
+    }
+
+    fn histA(_me: &mut HistData, e: &HistEvt) -> SM_RetState<HistData> {
+        match e {
+            HistEvt::LEAVE => SM_RetState::SUPER,
+            _ => SM_RetState::SUPER,
         }
+    }
+
+    fn histOutEntry(me: &mut HistData) {
+        me.at = AT_OUT;
+    }
+
+    fn histOut(me: &mut HistData, e: &HistEvt) -> SM_RetState<HistData> {
+        match e {
+            HistEvt::RESTORE => match me.histS {
+                Some(h) => SM_RetState::HIST(h),
+                None => SM_RetState::HANDLED,
+            },
+            _ => SM_RetState::SUPER,
+        }
+    }
+
+    static HIST_S: SM_HsmState<HistData> = SM_HsmState {
+        super_: None,
+        init_: Some(histSInit),
+        entry_: Some(histSEntry),
+        exit_: Some(histSExit),
+        handler_: histS,
+    };
+
+    static HIST_A: SM_HsmState<HistData> = SM_HsmState {
+        super_: Some(&HIST_S),
+        init_: None,
+        entry_: Some(histAEntry),
+        exit_: None,
+        handler_: histA,
+    };
+
+    static HIST_OUT: SM_HsmState<HistData> = SM_HsmState {
+        super_: None,
+        init_: None,
+        entry_: Some(histOutEntry),
+        exit_: None,
+        handler_: histOut,
+    };
+
+    impl SM_HsmTrait for HistData {
+        type Evt = HistEvt;
+
+        fn topInitial(me: &mut Self) -> SM_StatePtr<Self> {
+            me.histS = Some(&HIST_A);
+            &HIST_S
+        }
+
+        fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self) {
+            hsm.init(me);
+        }
+
+        fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt) {
+            hsm.dispatch(me, e);
+        }
+    }
+
+    #[test]
+    fn shallowHistRestoresDirectChild() {
+        let mut hsm = SM_Hsm::new();
+        let mut data = HistData { histS: None, at: 0 };
+
+        HistData::init(&mut hsm, &mut data);
+        assert_eq!(data.at, AT_A);
+
+        HistData::dispatch(&mut hsm, &mut data, &HistEvt::LEAVE);
+        assert_eq!(data.at, AT_OUT);
+        assert!(ptr::eq(data.histS.unwrap(), &HIST_A));
+
+        HistData::dispatch(&mut hsm, &mut data, &HistEvt::RESTORE);
+        assert_eq!(data.at, AT_A);
+    }
+}
+
+//============================================================================
+#[cfg(test)]
+mod drill {
+    use super::*;
+
+    struct Data;
+
+    fn parentInit(_me: &mut Data) -> SM_StatePtr<Data> {
+        &ORPHAN
+    }
+
+    fn handler(_me: &mut Data, _e: &()) -> SM_RetState<Data> {
+        SM_RetState::HANDLED
+    }
+
+    static PARENT: SM_HsmState<Data> = SM_HsmState {
+        super_: None,
+        init_: Some(parentInit),
+        entry_: None,
+        exit_: None,
+        handler_: handler,
+    };
+
+    static ORPHAN: SM_HsmState<Data> = SM_HsmState {
+        super_: None,
+        init_: None,
+        entry_: None,
+        exit_: None,
+        handler_: handler,
+    };
+
+    impl SM_HsmTrait for Data {
+        type Evt = ();
+
+        fn topInitial(_me: &mut Self) -> SM_StatePtr<Self> {
+            &PARENT
+        }
+
+        fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self) {
+            hsm.init(me);
+        }
+
+        fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt) {
+            hsm.dispatch(me, e);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "init_ target is not a descendant")]
+    fn initTargetMustBeDescendant() {
+        let mut hsm = SM_Hsm::new();
+        let mut data = Data;
+        Data::init(&mut hsm, &mut data);
+    }
+}
+
+//============================================================================
+#[cfg(test)]
+mod chain {
+    use super::*;
+
+    struct Data;
+
+    fn handler(_me: &mut Data, _e: &()) -> SM_RetState<Data> {
+        SM_RetState::HANDLED
+    }
+
+    static S: SM_HsmState<Data> = SM_HsmState {
+        super_: None,
+        init_: None,
+        entry_: None,
+        exit_: None,
+        handler_: handler,
+    };
+
+    impl SM_HsmTrait for Data {
+        type Evt = ();
+
+        fn topInitial(_me: &mut Self) -> SM_StatePtr<Self> {
+            &S
+        }
+
+        fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self) {
+            hsm.init(me);
+        }
+
+        fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt) {
+            hsm.dispatch(me, e);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "not initialized")]
+    fn dispatchRequiresInit() {
+        let mut hsm = SM_Hsm::new();
+        let mut data = Data;
+        Data::dispatch(&mut hsm, &mut data, &());
+    }
+
+    #[test]
+    #[should_panic(expected = "already initialized")]
+    fn initRequiresUnbound() {
+        let mut hsm = SM_Hsm::new();
+        let mut data = Data;
+        Data::init(&mut hsm, &mut data);
+        Data::init(&mut hsm, &mut data);
     }
 }
