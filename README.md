@@ -1,56 +1,58 @@
 # rs_hsm_
 
-`no_std` 层级状态机引擎。调度语义对齐
-[sm_hsm](https://github.com/Mengrendufu/sm_hsm)
-（QM/QP C：冒泡、`TRAN`/`HIST`、`entry_`/`exit_`/`init_`）。
+`no_std` 层级状态机引擎，调度语义对齐
+[sm_hsm](https://github.com/Mengrendufu/sm_hsm)。
 
-## 组合形状
+## 形状
 
-引擎和 handler 上下文并排，不要把 `SM_Hsm` 嵌进 `me`。
+引擎和上下文并排：
 
 ```text
-App { hsm: SM_Hsm<Ctx>, aoCtx: Ctx }
-Ctx  impl SM_HsmTrait   // foo、hist、事件类型
+SmHsmTst { hsm: Hsm<SmHsmTstCtx>, ao_ctx: SmHsmTstCtx }
+SmHsmTstCtx  impl HsmTrait
 ```
 
-`init` / `dispatch` 是 AO 包装：预处理后调用 `hsm.init(me)` /
-`hsm.dispatch(me, e)`。事件按引用派发，一种 `Evt`（枚举可带 payload）。
-
-## 状态图
-
-节点是静态 `SM_HsmState`，用 `&'static` 指针互链，不查 ID 表。
-
-- `super_`：父状态；`None` 为顶
-- `handler_` 返回 `HANDLED` / `SUPER` / `TRAN(ptr)` / `HIST(ptr)`
-- 浅历史：`SM_Hsm::childState(curr, parent)`
-- 深历史：退出时把 `curr` 存进 `Ctx`
-
-公开契约：`init_` 目标须是子孙；转移的 source 须在活跃路径上。
-未 `init` 就 `dispatch` 是 `Option` 空访问。`SUPER` 到顶仍无人处理，只丢掉该事件。
-
-## 最小用法
+`HsmTrait` 只描述机器：事件类型与顶层初始转移。
 
 ```rust
-impl SM_HsmTrait for Ctx {
-    type Evt = Sig;
-    fn topInitial(me: &mut Self) -> SM_StatePtr<Self> { &S }
-    fn init(hsm: &mut SM_Hsm<Self>, me: &mut Self) { hsm.init(me); }
-    fn dispatch(hsm: &mut SM_Hsm<Self>, me: &mut Self, e: &Self::Evt) {
-        hsm.dispatch(me, e);
-    }
-}
-
-impl App {
-    fn init(&mut self) { Ctx::init(&mut self.hsm, &mut self.aoCtx); }
-    fn dispatch(&mut self, e: &Sig) {
-        Ctx::dispatch(&mut self.hsm, &mut self.aoCtx, e);
-    }
+pub trait HsmTrait: Sized + 'static {
+    type Event;
+    fn top_initial(me: &mut Self) -> StateRef<Self>;
 }
 ```
 
-完整状态树见 `examples/smhsmtst/model.rs`（C `smhsmtst.c` 移植）。
-板级输出和 panic 收口在 `examples/smhsmtst/bsp.rs`（host 用 `print`/`set_hook`，
-固件换成串口和 `#[panic_handler]`）。
+状态是静态 `SM_State<T>` 节点，用 `&'static` 指针互链。
+`Hsm::init(me)` 完成 top-initial、entry 与 `init` 下钻；
+`Hsm::dispatch(me, event)` 按引用派发事件。
+
+```rust
+pub enum HsmStateRet<T: HsmTrait> {
+    SM_HANDLED,
+    SM_SUPER,
+    SM_TRANSITION(StateRef<T>),
+    SM_HISTORY(StateRef<T>),
+}
+
+pub struct Hsm<T: HsmTrait, const DEPTH: usize = 5> { state: StateRef<T> }
+
+impl<T: HsmTrait, const DEPTH: usize> Hsm<T, DEPTH> {
+    pub fn init(me: &mut T) -> Self;
+    pub fn dispatch(&mut self, me: &mut T, event: &T::Event);
+}
+
+pub fn child_state<T: HsmTrait>(curr: StateRef<T>, parent: StateRef<T>) -> StateRef<T>;
+```
+
+- `DEPTH` 控制最大嵌套深度，默认 5
+- `parent: SM_HSM_TOP` 表示顶层状态
+- 浅历史：`child_state(curr, parent)`
+- 深历史：退出时把 `curr` 存进上下文
+- 契约失败一律 panic：init 目标非子孙、转移 source 不在活跃路径、`child_state` 的 parent 不在路径、嵌套超限
+- `SM_SUPER` 到顶仍无人处理时丢弃事件
+- `debug` feature（默认关闭）启用 `HsmStateRet` 的 `Debug` 实现
+
+完整状态树见 `examples/smhsmtst/model.rs`，host 输出与 panic 收口在
+`examples/smhsmtst/bsp.rs`。
 
 ```bash
 cargo test

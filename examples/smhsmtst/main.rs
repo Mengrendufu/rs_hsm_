@@ -4,14 +4,13 @@ mod model;
 use model::{EXPECTED, SEQUENCE, SmHsmTst};
 
 fn main() {
-    bsp::BSP_installPanicHandler();
+    bsp::install_panic_handler();
 
     let mut app = SmHsmTst::new();
-    app.init();
     for &sig in SEQUENCE {
         app.print("\n");
         app.dispatch(&sig);
     }
     app.print("\n");
-    assert_eq!(app.intoTrace(), EXPECTED);
+    assert_eq!(app.into_trace(), EXPECTED);
 }
