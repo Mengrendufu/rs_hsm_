@@ -3,7 +3,7 @@
 
 <package name="AOs">
 
-<class name="SmHsmTst">
+<class name="SmHsmTstCtx">
 
     <attribute name="foo" type="bool" visibility="private"/>
 
@@ -286,7 +286,7 @@ pub const EXPECTED: &str = concat!(
     "s1-N    ::s11-EXIT.s1-EXIT.s2-ENTRY.s22-ENTRY.s222-ENTRY.\n",
 );
 
-$declare_ao${AOs::SmHsmTst}
+$declare_ao${AOs::SmHsmTstCtx}
 
 pub struct SmHsmTst {
     hsm: Hsm<SmHsmTstCtx>,
@@ -323,7 +323,7 @@ fn record(me: &mut SmHsmTstCtx, msg: &str) {
     bsp::write(msg);
 }
 
-$define_sm${AOs::SmHsmTst}
+$define_sm${AOs::SmHsmTstCtx}
     ]]></text>
 </file>
 

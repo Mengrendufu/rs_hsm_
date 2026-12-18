@@ -119,94 +119,94 @@ impl HsmTrait for SmHsmTstCtx {
     fn top_initial(me: &mut Self) -> StateRef<Self> {
         me.foo = false;
         record(me, "top-INIT::");
-        me.hist_s2 = Some(&SmHsmTst_s21);
-        me.hist_s22 = Some(&SmHsmTst_s221);
-        &SmHsmTst_s1
+        me.hist_s2 = Some(&SmHsmTstCtx_s21);
+        me.hist_s22 = Some(&SmHsmTstCtx_s221);
+        &SmHsmTstCtx_s1
     }
 }
 
-static SmHsmTst_s1: SM_State<SmHsmTstCtx> = SM_State {
+static SmHsmTstCtx_s1: SM_State<SmHsmTstCtx> = SM_State {
     parent: SM_HSM_TOP,
-    init: Some(SmHsmTst_s1_init_),
-    entry: Some(SmHsmTst_s1_entry_),
-    exit: Some(SmHsmTst_s1_exit_),
-    handler: SmHsmTst_s1_,
+    init: Some(SmHsmTstCtx_s1_init_),
+    entry: Some(SmHsmTstCtx_s1_entry_),
+    exit: Some(SmHsmTstCtx_s1_exit_),
+    handler: SmHsmTstCtx_s1_,
 };
 
-static SmHsmTst_s11: SM_State<SmHsmTstCtx> = SM_State {
-    parent: Some(&SmHsmTst_s1),
+static SmHsmTstCtx_s11: SM_State<SmHsmTstCtx> = SM_State {
+    parent: Some(&SmHsmTstCtx_s1),
     init: None,
-    entry: Some(SmHsmTst_s11_entry_),
-    exit: Some(SmHsmTst_s11_exit_),
-    handler: SmHsmTst_s11_,
+    entry: Some(SmHsmTstCtx_s11_entry_),
+    exit: Some(SmHsmTstCtx_s11_exit_),
+    handler: SmHsmTstCtx_s11_,
 };
 
-static SmHsmTst_s12: SM_State<SmHsmTstCtx> = SM_State {
-    parent: Some(&SmHsmTst_s1),
+static SmHsmTstCtx_s12: SM_State<SmHsmTstCtx> = SM_State {
+    parent: Some(&SmHsmTstCtx_s1),
     init: None,
-    entry: Some(SmHsmTst_s12_entry_),
-    exit: Some(SmHsmTst_s12_exit_),
-    handler: SmHsmTst_s12_,
+    entry: Some(SmHsmTstCtx_s12_entry_),
+    exit: Some(SmHsmTstCtx_s12_exit_),
+    handler: SmHsmTstCtx_s12_,
 };
 
-static SmHsmTst_s2: SM_State<SmHsmTstCtx> = SM_State {
+static SmHsmTstCtx_s2: SM_State<SmHsmTstCtx> = SM_State {
     parent: SM_HSM_TOP,
-    init: Some(SmHsmTst_s2_init_),
-    entry: Some(SmHsmTst_s2_entry_),
-    exit: Some(SmHsmTst_s2_exit_),
-    handler: SmHsmTst_s2_,
+    init: Some(SmHsmTstCtx_s2_init_),
+    entry: Some(SmHsmTstCtx_s2_entry_),
+    exit: Some(SmHsmTstCtx_s2_exit_),
+    handler: SmHsmTstCtx_s2_,
 };
 
-static SmHsmTst_s21: SM_State<SmHsmTstCtx> = SM_State {
-    parent: Some(&SmHsmTst_s2),
+static SmHsmTstCtx_s21: SM_State<SmHsmTstCtx> = SM_State {
+    parent: Some(&SmHsmTstCtx_s2),
     init: None,
-    entry: Some(SmHsmTst_s21_entry_),
-    exit: Some(SmHsmTst_s21_exit_),
-    handler: SmHsmTst_s21_,
+    entry: Some(SmHsmTstCtx_s21_entry_),
+    exit: Some(SmHsmTstCtx_s21_exit_),
+    handler: SmHsmTstCtx_s21_,
 };
 
-static SmHsmTst_s22: SM_State<SmHsmTstCtx> = SM_State {
-    parent: Some(&SmHsmTst_s2),
-    init: Some(SmHsmTst_s22_init_),
-    entry: Some(SmHsmTst_s22_entry_),
-    exit: Some(SmHsmTst_s22_exit_),
-    handler: SmHsmTst_s22_,
+static SmHsmTstCtx_s22: SM_State<SmHsmTstCtx> = SM_State {
+    parent: Some(&SmHsmTstCtx_s2),
+    init: Some(SmHsmTstCtx_s22_init_),
+    entry: Some(SmHsmTstCtx_s22_entry_),
+    exit: Some(SmHsmTstCtx_s22_exit_),
+    handler: SmHsmTstCtx_s22_,
 };
 
-static SmHsmTst_s221: SM_State<SmHsmTstCtx> = SM_State {
-    parent: Some(&SmHsmTst_s22),
+static SmHsmTstCtx_s221: SM_State<SmHsmTstCtx> = SM_State {
+    parent: Some(&SmHsmTstCtx_s22),
     init: None,
-    entry: Some(SmHsmTst_s221_entry_),
-    exit: Some(SmHsmTst_s221_exit_),
-    handler: SmHsmTst_s221_,
+    entry: Some(SmHsmTstCtx_s221_entry_),
+    exit: Some(SmHsmTstCtx_s221_exit_),
+    handler: SmHsmTstCtx_s221_,
 };
 
-static SmHsmTst_s222: SM_State<SmHsmTstCtx> = SM_State {
-    parent: Some(&SmHsmTst_s22),
+static SmHsmTstCtx_s222: SM_State<SmHsmTstCtx> = SM_State {
+    parent: Some(&SmHsmTstCtx_s22),
     init: None,
-    entry: Some(SmHsmTst_s222_entry_),
-    exit: Some(SmHsmTst_s222_exit_),
-    handler: SmHsmTst_s222_,
+    entry: Some(SmHsmTstCtx_s222_entry_),
+    exit: Some(SmHsmTstCtx_s222_exit_),
+    handler: SmHsmTstCtx_s222_,
 };
 
-fn SmHsmTst_s1_init_(me: &mut SmHsmTstCtx) -> StateRef<SmHsmTstCtx> {
+fn SmHsmTstCtx_s1_init_(me: &mut SmHsmTstCtx) -> StateRef<SmHsmTstCtx> {
     record(me, "s1-INIT.");
-    &SmHsmTst_s11
+    &SmHsmTstCtx_s11
 }
 
-fn SmHsmTst_s1_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s1_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s1-ENTRY.");
 }
 
-fn SmHsmTst_s1_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s1_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s1-EXIT.");
 }
 
-fn SmHsmTst_s1_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s1_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::A_SIG => {
             record(me, "s1-A    ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s2)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s2)
         }
         Signal::N_SIG => {
             record(me, "s1-N    ::");
@@ -214,39 +214,39 @@ fn SmHsmTst_s1_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx
         }
         Signal::L_SIG => {
             record(me, "s1-L    ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s12)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s12)
         }
         _ => HsmStateRet::SM_SUPER,
     }
 }
 
-fn SmHsmTst_s11_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s11_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s11-ENTRY.");
 }
 
-fn SmHsmTst_s11_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s11_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s11-EXIT.");
 }
 
-fn SmHsmTst_s11_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s11_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::H_SIG => {
             record(me, "s11-H   ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s12)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s12)
         }
         _ => HsmStateRet::SM_SUPER,
     }
 }
 
-fn SmHsmTst_s12_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s12_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s12-ENTRY.");
 }
 
-fn SmHsmTst_s12_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s12_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s12-EXIT.");
 }
 
-fn SmHsmTst_s12_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s12_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::I_SIG => {
             record(me, "s12-I   ::");
@@ -256,71 +256,71 @@ fn SmHsmTst_s12_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCt
     }
 }
 
-fn SmHsmTst_s2_init_(me: &mut SmHsmTstCtx) -> StateRef<SmHsmTstCtx> {
+fn SmHsmTstCtx_s2_init_(me: &mut SmHsmTstCtx) -> StateRef<SmHsmTstCtx> {
     record(me, "s2-INIT.");
-    &SmHsmTst_s221
+    &SmHsmTstCtx_s221
 }
 
-fn SmHsmTst_s2_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s2_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s2-ENTRY.");
 }
 
-fn SmHsmTst_s2_exit_(me: &mut SmHsmTstCtx, curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s2_exit_(me: &mut SmHsmTstCtx, curr: StateRef<SmHsmTstCtx>) {
     record(me, "s2-EXIT.");
-    me.hist_s2 = Some(child_state(curr, &SmHsmTst_s2));
+    me.hist_s2 = Some(child_state(curr, &SmHsmTstCtx_s2));
 }
 
-fn SmHsmTst_s2_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s2_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::F_SIG => {
             record(me, "s2-F    ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s21)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s21)
         }
         Signal::G_SIG => {
             record(me, "s2-G    ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s1)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
         Signal::K_SIG => {
             record(me, "s2-K    ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s1)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
         _ => HsmStateRet::SM_SUPER,
     }
 }
 
-fn SmHsmTst_s21_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s21_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s21-ENTRY.");
 }
 
-fn SmHsmTst_s21_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s21_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s21-EXIT.");
 }
 
-fn SmHsmTst_s21_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s21_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::J_SIG => {
             record(me, "s21-J   ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s22)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s22)
         }
         _ => HsmStateRet::SM_SUPER,
     }
 }
 
-fn SmHsmTst_s22_init_(me: &mut SmHsmTstCtx) -> StateRef<SmHsmTstCtx> {
+fn SmHsmTstCtx_s22_init_(me: &mut SmHsmTstCtx) -> StateRef<SmHsmTstCtx> {
     record(me, "s22-INIT.");
-    &SmHsmTst_s221
+    &SmHsmTstCtx_s221
 }
 
-fn SmHsmTst_s22_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s22_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s22-ENTRY.");
 }
 
-fn SmHsmTst_s22_exit_(me: &mut SmHsmTstCtx, curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s22_exit_(me: &mut SmHsmTstCtx, curr: StateRef<SmHsmTstCtx>) {
     record(me, "s22-EXIT.");
     me.hist_s22 = Some(curr);
 }
 
-fn SmHsmTst_s22_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s22_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::E_SIG => {
             if !me.foo {
@@ -332,37 +332,37 @@ fn SmHsmTst_s22_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCt
         }
         Signal::M_SIG => {
             record(me, "s22-M   ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s1)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
         Signal::O_SIG => {
             record(me, "s22-O   ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s222)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s222)
         }
         _ => HsmStateRet::SM_SUPER,
     }
 }
 
-fn SmHsmTst_s221_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s221_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s221-ENTRY.");
 }
 
-fn SmHsmTst_s221_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s221_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s221-EXIT.");
 }
 
-fn SmHsmTst_s221_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s221_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::B_SIG => {
             record(me, "s221-B  ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s221)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s221)
         }
         Signal::C_SIG => {
             record(me, "s221-C  ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s22)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s22)
         }
         Signal::D_SIG => {
             record(me, "s221-D  ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s2)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s2)
         }
         Signal::E_SIG => {
             if me.foo {
@@ -374,25 +374,25 @@ fn SmHsmTst_s221_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstC
         }
         Signal::J_SIG => {
             record(me, "s221-J  ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s21)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s21)
         }
         _ => HsmStateRet::SM_SUPER,
     }
 }
 
-fn SmHsmTst_s222_entry_(me: &mut SmHsmTstCtx) {
+fn SmHsmTstCtx_s222_entry_(me: &mut SmHsmTstCtx) {
     record(me, "s222-ENTRY.");
 }
 
-fn SmHsmTst_s222_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
+fn SmHsmTstCtx_s222_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s222-EXIT.");
 }
 
-fn SmHsmTst_s222_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
+fn SmHsmTstCtx_s222_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
         Signal::P_SIG => {
             record(me, "s222-P  ::");
-            HsmStateRet::SM_TRANSITION(&SmHsmTst_s1)
+            HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
         _ => HsmStateRet::SM_SUPER,
     }
