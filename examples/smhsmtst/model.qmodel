@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model format="qmodel-1" framework="qpc">
+
+<package name="AOs">
+
+<class name="SmHsmTst">
+
+    <attribute name="foo" type="bool" visibility="private"/>
+
+    <attribute name="trace" type="String" visibility="private"/>
+
+<statechart evt="Signal">
+    <initial target="s1">
+    <action><![CDATA[
+me.foo = false;
+record(me, "top-INIT::");
+    ]]></action>
+    </initial>
+
+<state name="s1">
+    <entry><![CDATA[
+record(me, "s1-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s1-EXIT.");
+    ]]></exit>
+    <initial target="s11">
+    <action><![CDATA[
+record(me, "s1-INIT.");
+    ]]></action>
+    </initial>
+    <tran trig="A" target="s2">
+    <action><![CDATA[
+record(me, "s1-A    ::");
+    ]]></action>
+    </tran>
+    <tran trig="N" target="s22" via="history">
+    <action><![CDATA[
+record(me, "s1-N    ::");
+    ]]></action>
+    </tran>
+    <tran trig="L" target="s12">
+    <action><![CDATA[
+record(me, "s1-L    ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s11" super="s1">
+    <entry><![CDATA[
+record(me, "s11-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s11-EXIT.");
+    ]]></exit>
+    <tran trig="H" target="s12">
+    <action><![CDATA[
+record(me, "s11-H   ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s12" super="s1">
+    <entry><![CDATA[
+record(me, "s12-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s12-EXIT.");
+    ]]></exit>
+    <tran trig="I" target="s2" via="history">
+    <action><![CDATA[
+record(me, "s12-I   ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s2">
+    <entry><![CDATA[
+record(me, "s2-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s2-EXIT.");
+    ]]></exit>
+    <initial target="s221">
+    <action><![CDATA[
+record(me, "s2-INIT.");
+    ]]></action>
+    </initial>
+    <history type="shallow" target="s21"/>
+    <tran trig="F" target="s21">
+    <action><![CDATA[
+record(me, "s2-F    ::");
+    ]]></action>
+    </tran>
+    <tran trig="G" target="s1">
+    <action><![CDATA[
+record(me, "s2-G    ::");
+    ]]></action>
+    </tran>
+    <tran trig="K" target="s1">
+    <action><![CDATA[
+record(me, "s2-K    ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s21" super="s2">
+    <entry><![CDATA[
+record(me, "s21-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s21-EXIT.");
+    ]]></exit>
+    <tran trig="J" target="s22">
+    <action><![CDATA[
+record(me, "s21-J   ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s22" super="s2">
+    <entry><![CDATA[
+record(me, "s22-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s22-EXIT.");
+    ]]></exit>
+    <initial target="s221">
+    <action><![CDATA[
+record(me, "s22-INIT.");
+    ]]></action>
+    </initial>
+    <history type="deep" target="s221"/>
+    <tran trig="E">
+    <choice>
+    <guard><![CDATA[
+!me.foo
+    ]]></guard>
+    <action><![CDATA[
+me.foo = true;
+record(me, "s22-E   ::");
+    ]]></action>
+    </choice>
+    </tran>
+    <tran trig="M" target="s1">
+    <action><![CDATA[
+record(me, "s22-M   ::");
+    ]]></action>
+    </tran>
+    <tran trig="O" target="s222">
+    <action><![CDATA[
+record(me, "s22-O   ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s221" super="s22">
+    <entry><![CDATA[
+record(me, "s221-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s221-EXIT.");
+    ]]></exit>
+    <tran trig="B" target="s221">
+    <action><![CDATA[
+record(me, "s221-B  ::");
+    ]]></action>
+    </tran>
+    <tran trig="C" target="s22">
+    <action><![CDATA[
+record(me, "s221-C  ::");
+    ]]></action>
+    </tran>
+    <tran trig="D" target="s2">
+    <action><![CDATA[
+record(me, "s221-D  ::");
+    ]]></action>
+    </tran>
+    <tran trig="E">
+    <choice>
+    <guard><![CDATA[
+me.foo
+    ]]></guard>
+    <action><![CDATA[
+me.foo = false;
+record(me, "s221-E  ::");
+    ]]></action>
+    </choice>
+    </tran>
+    <tran trig="J" target="s21">
+    <action><![CDATA[
+record(me, "s221-J  ::");
+    ]]></action>
+    </tran>
+</state>
+
+<state name="s222" super="s22">
+    <entry><![CDATA[
+record(me, "s222-ENTRY.");
+    ]]></entry>
+    <exit><![CDATA[
+record(me, "s222-EXIT.");
+    ]]></exit>
+    <tran trig="P" target="s1">
+    <action><![CDATA[
+record(me, "s222-P  ::");
+    ]]></action>
+    </tran>
+</state>
+</statechart>
+</class>
+</package>
+
+<file path="model.rs">
+    <text><![CDATA[
+#![allow(non_snake_case, non_upper_case_globals, non_camel_case_types)]
+
+use rs_hsm_::{
+    Hsm, HsmStateRet, HsmTrait, SM_HSM_TOP, SM_State, StateRef, child_state,
+};
+
+use super::bsp;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Signal {
+    A_SIG,
+    B_SIG,
+    C_SIG,
+    D_SIG,
+    E_SIG,
+    F_SIG,
+    G_SIG,
+    H_SIG,
+    I_SIG,
+    J_SIG,
+    K_SIG,
+    L_SIG,
+    M_SIG,
+    N_SIG,
+    O_SIG,
+    P_SIG,
+}
+
+pub const SEQUENCE: &[Signal] = &[
+    Signal::A_SIG,
+    Signal::B_SIG,
+    Signal::C_SIG,
+    Signal::D_SIG,
+    Signal::E_SIG,
+    Signal::E_SIG,
+    Signal::F_SIG,
+    Signal::G_SIG,
+    Signal::H_SIG,
+    Signal::I_SIG,
+    Signal::J_SIG,
+    Signal::K_SIG,
+    Signal::L_SIG,
+    Signal::I_SIG,
+    Signal::M_SIG,
+    Signal::N_SIG,
+    Signal::O_SIG,
+    Signal::P_SIG,
+    Signal::N_SIG,
+];
+
+pub const EXPECTED: &str = concat!(
+    "top-INIT::s1-ENTRY.s1-INIT.s11-ENTRY.\n",
+    "s1-A    ::s11-EXIT.s1-EXIT.s2-ENTRY.s2-INIT.s22-ENTRY.s221-ENTRY.\n",
+    "s221-B  ::s221-EXIT.s221-ENTRY.\n",
+    "s221-C  ::s221-EXIT.s22-INIT.s221-ENTRY.\n",
+    "s221-D  ::s221-EXIT.s22-EXIT.s2-INIT.s22-ENTRY.s221-ENTRY.\n",
+    "s22-E   ::\n",
+    "s221-E  ::\n",
+    "s2-F    ::s221-EXIT.s22-EXIT.s21-ENTRY.\n",
+    "s2-G    ::s21-EXIT.s2-EXIT.s1-ENTRY.s1-INIT.s11-ENTRY.\n",
+    "s11-H   ::s11-EXIT.s12-ENTRY.\n",
+    "s12-I   ::s12-EXIT.s1-EXIT.s2-ENTRY.s21-ENTRY.\n",
+    "s21-J   ::s21-EXIT.s22-ENTRY.s22-INIT.s221-ENTRY.\n",
+    "s2-K    ::s221-EXIT.s22-EXIT.s2-EXIT.s1-ENTRY.s1-INIT.s11-ENTRY.\n",
+    "s1-L    ::s11-EXIT.s12-ENTRY.\n",
+    "s12-I   ::s12-EXIT.s1-EXIT.s2-ENTRY.s22-ENTRY.s22-INIT.s221-ENTRY.\n",
+    "s22-M   ::s221-EXIT.s22-EXIT.s2-EXIT.s1-ENTRY.s1-INIT.s11-ENTRY.\n",
+    "s1-N    ::s11-EXIT.s1-EXIT.s2-ENTRY.s22-ENTRY.s221-ENTRY.\n",
+    "s22-O   ::s221-EXIT.s222-ENTRY.\n",
+    "s222-P  ::s222-EXIT.s22-EXIT.s2-EXIT.s1-ENTRY.s1-INIT.s11-ENTRY.\n",
+    "s1-N    ::s11-EXIT.s1-EXIT.s2-ENTRY.s22-ENTRY.s222-ENTRY.\n",
+);
+
+$declare_ao${AOs::SmHsmTst}
+
+pub struct SmHsmTst {
+    hsm: Hsm<SmHsmTstCtx>,
+    ao_ctx: SmHsmTstCtx,
+}
+
+impl SmHsmTst {
+    pub fn new() -> Self {
+        let mut ao_ctx = SmHsmTstCtx {
+            foo: false,
+            trace: String::new(),
+            hist_s2: None,
+            hist_s22: None,
+        };
+        let hsm = Hsm::<SmHsmTstCtx>::init(&mut ao_ctx);
+        Self { hsm, ao_ctx }
+    }
+
+    pub fn dispatch(&mut self, event: &Signal) {
+        self.hsm.dispatch(&mut self.ao_ctx, event);
+    }
+
+    pub fn print(&mut self, msg: &str) {
+        record(&mut self.ao_ctx, msg);
+    }
+
+    pub fn into_trace(self) -> String {
+        self.ao_ctx.trace
+    }
+}
+
+fn record(me: &mut SmHsmTstCtx, msg: &str) {
+    me.trace.push_str(msg);
+    bsp::write(msg);
+}
+
+$define_sm${AOs::SmHsmTst}
+    ]]></text>
+</file>
+
+</model>
