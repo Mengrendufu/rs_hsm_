@@ -1,7 +1,7 @@
 mod bsp;
-mod model;
+mod smhsmtst;
 
-use model::{EXPECTED, SEQUENCE, SmHsmTst};
+use smhsmtst::{EXPECTED, SEQUENCE, SmHsmTst};
 
 fn main() {
     bsp::install_panic_handler();

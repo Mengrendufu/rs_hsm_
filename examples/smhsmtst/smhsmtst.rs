@@ -1,11 +1,11 @@
+//============================================================================
 #![allow(non_snake_case, non_upper_case_globals, non_camel_case_types)]
-
 use rs_hsm_::{
     Hsm, HsmStateRet, HsmTrait, SM_HSM_TOP, SM_State, StateRef, child_state,
 };
-
 use super::bsp;
 
+// Event & Signals ===========================================================
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Signal {
     A_SIG,
@@ -71,18 +71,26 @@ pub const EXPECTED: &str = concat!(
     "s1-N    ::s11-EXIT.s1-EXIT.s2-ENTRY.s22-ENTRY.s222-ENTRY.\n",
 );
 
-pub struct SmHsmTstCtx {
+// SmHsmTstCtx declaration ===================================================
+// vvvvvvvvvvvvvvvvvvvv $declare_class${AOs::SmHsmTstCtx} vvvvvvvvvvvvvvvvvvvv
+struct SmHsmTstCtx {
     foo: bool,
     trace: String,
     hist_s2: Option<StateRef<SmHsmTstCtx>>,
     hist_s22: Option<StateRef<SmHsmTstCtx>>,
 }
+// ^^^^^^^^^^^^^^^^^^^^ $declare_class${AOs::SmHsmTstCtx} ^^^^^^^^^^^^^^^^^^^^
 
+// SmHsmTst declaration ======================================================
+// vvvvvvvvvvvvvvvvvvvvvvvv $declare${AOs::SmHsmTst} vvvvvvvvvvvvvvvvvvvvvvvvv
 pub struct SmHsmTst {
     hsm: Hsm<SmHsmTstCtx>,
-    ao_ctx: SmHsmTstCtx,
+    ctx: SmHsmTstCtx,
 }
+// ^^^^^^^^^^^^^^^^^^^^^^^^ $declare${AOs::SmHsmTst} ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+// SmHsmTst implementation ===================================================
+// vvvvvvvvvvvvvvvvvvvvvv $define_class${AOs::SmHsmTst} vvvvvvvvvvvvvvvvvvvvvv
 impl SmHsmTst {
     pub fn new() -> Self {
         let mut ao_ctx = SmHsmTstCtx {
@@ -92,27 +100,22 @@ impl SmHsmTst {
             hist_s22: None,
         };
         let hsm = Hsm::<SmHsmTstCtx>::init(&mut ao_ctx);
-        Self { hsm, ao_ctx }
+        Self { hsm, ctx: ao_ctx }
     }
-
     pub fn dispatch(&mut self, event: &Signal) {
-        self.hsm.dispatch(&mut self.ao_ctx, event);
+        self.hsm.dispatch(&mut self.ctx, event);
     }
-
     pub fn print(&mut self, msg: &str) {
-        record(&mut self.ao_ctx, msg);
+        record(&mut self.ctx, msg);
     }
-
-    pub fn into_trace(self) -> String {
-        self.ao_ctx.trace
+    pub fn into_trace(&mut self) -> String {
+        self.ctx.trace.clone()
     }
 }
+// ^^^^^^^^^^^^^^^^^^^^^^ $define_class${AOs::SmHsmTst} ^^^^^^^^^^^^^^^^^^^^^^
 
-fn record(me: &mut SmHsmTstCtx, msg: &str) {
-    me.trace.push_str(msg);
-    bsp::write(msg);
-}
-
+// HSM implementation ========================================================
+// vvvvvvvvvvvvvvvvvvvvvv $define_sm${AOs::SmHsmTstCtx} vvvvvvvvvvvvvvvvvvvvvv
 impl HsmTrait for SmHsmTstCtx {
     type Event = Signal;
 
@@ -396,4 +399,11 @@ fn SmHsmTstCtx_s222_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmT
         }
         _ => HsmStateRet::SM_SUPER,
     }
+}
+// ^^^^^^^^^^^^^^^^^^^^^^ $define_sm${AOs::SmHsmTstCtx} ^^^^^^^^^^^^^^^^^^^^^^
+
+// Orchestration =============================================================
+fn record(me: &mut SmHsmTstCtx, msg: &str) {
+    me.trace.push_str(msg);
+    bsp::write(msg);
 }

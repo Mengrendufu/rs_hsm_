@@ -51,7 +51,7 @@ pub fn child_state<T: HsmTrait>(curr: StateRef<T>, parent: StateRef<T>) -> State
 - `SM_SUPER` 到顶仍无人处理时丢弃事件
 - `debug` feature（默认关闭）启用 `HsmStateRet` 的 `Debug` 实现
 
-完整状态树见 `examples/smhsmtst/model.rs`，host 输出与 panic 收口在
+完整状态树见 `examples/smhsmtst/smhsmtst.rs`，host 输出与 panic 收口在
 `examples/smhsmtst/bsp.rs`。
 
 ```bash

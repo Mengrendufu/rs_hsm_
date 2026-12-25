@@ -1,9 +1,9 @@
 #[path = "../examples/smhsmtst/bsp.rs"]
 mod bsp;
-#[path = "../examples/smhsmtst/model.rs"]
-mod model;
+#[path = "../examples/smhsmtst/smhsmtst.rs"]
+mod smhsmtst;
 
-use model::{EXPECTED, SEQUENCE, SmHsmTst};
+use smhsmtst::{EXPECTED, SEQUENCE, SmHsmTst};
 
 #[test]
 fn smhsmtst_sequence_matches_reference() {
