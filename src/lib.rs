@@ -4,7 +4,10 @@ use core::ptr;
 
 pub use Option::None as SM_HSM_TOP;
 
-pub trait HsmTrait: Sized + 'static {
+pub trait HsmTrait
+where
+    Self: Sized + 'static,
+{
     type Event;
 
     fn top_initial(me: &mut Self) -> StateRef<Self>;
@@ -14,12 +17,18 @@ pub type StateRef<T> = &'static SM_State<T>;
 pub type EntryAction<T> = fn(&mut T);
 pub type ExitAction<T> = fn(&mut T, StateRef<T>);
 pub type InitAction<T> = fn(&mut T) -> StateRef<T>;
-pub type StateHandler<T> =
-    fn(&mut T, &<T as HsmTrait>::Event) -> HsmStateRet<T>;
+#[allow(type_alias_bounds)]
+pub type StateHandler<T>
+where
+    T: HsmTrait,
+= fn(&mut T, &T::Event) -> HsmStateRet<T>;
 
 #[derive(Clone, Copy)]
 #[allow(non_camel_case_types)]
-pub enum HsmStateRet<T: HsmTrait> {
+pub enum HsmStateRet<T>
+where
+    T: HsmTrait,
+{
     SM_HANDLED,
     SM_SUPER,
     SM_TRANSITION(StateRef<T>),
@@ -27,7 +36,10 @@ pub enum HsmStateRet<T: HsmTrait> {
 }
 
 #[cfg(feature = "debug")]
-impl<T: HsmTrait> core::fmt::Debug for HsmStateRet<T> {
+impl<T> core::fmt::Debug for HsmStateRet<T>
+where
+    T: HsmTrait,
+{
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::SM_HANDLED => f.write_str("SM_HANDLED"),
@@ -44,7 +56,10 @@ impl<T: HsmTrait> core::fmt::Debug for HsmStateRet<T> {
     }
 }
 
-impl<T: HsmTrait> PartialEq for HsmStateRet<T> {
+impl<T> PartialEq for HsmStateRet<T>
+where
+    T: HsmTrait,
+{
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::SM_HANDLED, Self::SM_HANDLED) => true,
@@ -58,10 +73,17 @@ impl<T: HsmTrait> PartialEq for HsmStateRet<T> {
     }
 }
 
-impl<T: HsmTrait> Eq for HsmStateRet<T> {}
+impl<T> Eq for HsmStateRet<T>
+where
+    T: HsmTrait,
+{
+}
 
 #[allow(non_camel_case_types)]
-pub struct SM_State<T: HsmTrait> {
+pub struct SM_State<T>
+where
+    T: HsmTrait,
+{
     pub parent: Option<StateRef<T>>,
     pub init: Option<InitAction<T>>,
     pub entry: Option<EntryAction<T>>,
@@ -69,11 +91,17 @@ pub struct SM_State<T: HsmTrait> {
     pub handler: StateHandler<T>,
 }
 
-pub struct Hsm<T: HsmTrait, const DEPTH: usize = 5> {
+pub struct Hsm<T, const DEPTH: usize = 5>
+where
+    T: HsmTrait,
+{
     state: StateRef<T>,
 }
 
-impl<T: HsmTrait, const DEPTH: usize> Hsm<T, DEPTH> {
+impl<T, const DEPTH: usize> Hsm<T, DEPTH>
+where
+    T: HsmTrait,
+{
     pub fn init(me: &mut T) -> Self {
         let target = T::top_initial(me);
         let mut path = [None; DEPTH];
@@ -200,10 +228,10 @@ impl<T: HsmTrait, const DEPTH: usize> Hsm<T, DEPTH> {
     }
 }
 
-pub fn child_state<T: HsmTrait>(
-    curr: StateRef<T>,
-    parent: StateRef<T>,
-) -> StateRef<T> {
+pub fn child_state<T>(curr: StateRef<T>, parent: StateRef<T>) -> StateRef<T>
+where
+    T: HsmTrait,
+{
     let mut cursor = Some(curr);
     while let Some(state) = cursor {
         if let Some(super_state) = state.parent {
@@ -216,10 +244,13 @@ pub fn child_state<T: HsmTrait>(
     panic!("child_state: parent is not on the active path");
 }
 
-fn collect_to_top<T: HsmTrait, const DEPTH: usize>(
+fn collect_to_top<T, const DEPTH: usize>(
     target: StateRef<T>,
     path: &mut [Option<StateRef<T>>; DEPTH],
-) -> usize {
+) -> usize
+where
+    T: HsmTrait,
+{
     let mut len = 0;
     let mut cursor = Some(target);
     while let Some(state) = cursor {
@@ -233,11 +264,14 @@ fn collect_to_top<T: HsmTrait, const DEPTH: usize>(
     len
 }
 
-fn collect_below<T: HsmTrait, const DEPTH: usize>(
+fn collect_below<T, const DEPTH: usize>(
     ancestor: StateRef<T>,
     target: StateRef<T>,
     path: &mut [Option<StateRef<T>>; DEPTH],
-) -> usize {
+) -> usize
+where
+    T: HsmTrait,
+{
     let mut len = 0;
     let mut cursor = Some(target);
     while let Some(state) = cursor {
@@ -257,12 +291,15 @@ fn collect_below<T: HsmTrait, const DEPTH: usize>(
     panic!("init target is not a descendant");
 }
 
-fn common_ancestor<T: HsmTrait>(
+fn common_ancestor<T>(
     source_path: &[Option<StateRef<T>>],
     source_len: usize,
     target_path: &[Option<StateRef<T>>],
     target_len: usize,
-) -> Option<StateRef<T>> {
+) -> Option<StateRef<T>>
+where
+    T: HsmTrait,
+{
     let mut lca = None;
     let mut depth = 0;
     while depth < source_len && depth < target_len {
@@ -277,11 +314,13 @@ fn common_ancestor<T: HsmTrait>(
     lca
 }
 
-fn enter_path<T: HsmTrait, const DEPTH: usize>(
+fn enter_path<T, const DEPTH: usize>(
     me: &mut T,
     path: &[Option<StateRef<T>>; DEPTH],
     mut len: usize,
-) {
+) where
+    T: HsmTrait,
+{
     while len > 0 {
         len -= 1;
         let state = path[len].unwrap();
