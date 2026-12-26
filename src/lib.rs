@@ -1,18 +1,20 @@
+//============================================================================
 #![no_std]
-
 use core::ptr;
 
-pub use Option::None as SM_HSM_TOP;
-
+//============================================================================
 pub trait HsmTrait
 where
     Self: Sized + 'static,
 {
     type Event;
-
     fn top_initial(me: &mut Self) -> StateRef<Self>;
 }
 
+//============================================================================
+pub use Option::None as SM_HSM_TOP;
+
+//============================================================================
 pub type StateRef<T> = &'static SM_State<T>;
 pub type EntryAction<T> = fn(&mut T);
 pub type ExitAction<T> = fn(&mut T, StateRef<T>);
@@ -23,8 +25,9 @@ where
     T: HsmTrait,
 = fn(&mut T, &T::Event) -> HsmStateRet<T>;
 
-#[derive(Clone, Copy)]
+//============================================================================
 #[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
 pub enum HsmStateRet<T>
 where
     T: HsmTrait,
@@ -79,6 +82,7 @@ where
 {
 }
 
+//============================================================================
 #[allow(non_camel_case_types)]
 pub struct SM_State<T>
 where
@@ -228,6 +232,7 @@ where
     }
 }
 
+//============================================================================
 pub fn child_state<T>(curr: StateRef<T>, parent: StateRef<T>) -> StateRef<T>
 where
     T: HsmTrait,
@@ -243,7 +248,7 @@ where
     }
     panic!("child_state: parent is not on the active path");
 }
-
+//............................................................................
 fn collect_to_top<T, const DEPTH: usize>(
     target: StateRef<T>,
     path: &mut [Option<StateRef<T>>; DEPTH],
@@ -263,7 +268,7 @@ where
     }
     len
 }
-
+//............................................................................
 fn collect_below<T, const DEPTH: usize>(
     ancestor: StateRef<T>,
     target: StateRef<T>,
@@ -290,7 +295,7 @@ where
     }
     panic!("init target is not a descendant");
 }
-
+//............................................................................
 fn common_ancestor<T>(
     source_path: &[Option<StateRef<T>>],
     source_len: usize,
@@ -313,7 +318,7 @@ where
     }
     lca
 }
-
+//............................................................................
 fn enter_path<T, const DEPTH: usize>(
     me: &mut T,
     path: &[Option<StateRef<T>>; DEPTH],
