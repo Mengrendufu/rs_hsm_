@@ -8,44 +8,44 @@ use super::bsp;
 // Event & Signals ===========================================================
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Signal {
-    A_SIG,
-    B_SIG,
-    C_SIG,
-    D_SIG,
-    E_SIG,
-    F_SIG,
-    G_SIG,
-    H_SIG,
-    I_SIG,
-    J_SIG,
-    K_SIG,
-    L_SIG,
-    M_SIG,
-    N_SIG,
-    O_SIG,
-    P_SIG,
+    A_SIG { payload: () },
+    B_SIG { payload: () },
+    C_SIG { payload: () },
+    D_SIG { payload: () },
+    E_SIG { payload: () },
+    F_SIG { payload: () },
+    G_SIG { payload: () },
+    H_SIG { payload: () },
+    I_SIG { payload: () },
+    J_SIG { payload: () },
+    K_SIG { payload: () },
+    L_SIG { payload: () },
+    M_SIG { payload: () },
+    N_SIG { payload: () },
+    O_SIG { payload: () },
+    P_SIG { payload: () },
 }
 
 pub const SEQUENCE: &[Signal] = &[
-    Signal::A_SIG,
-    Signal::B_SIG,
-    Signal::C_SIG,
-    Signal::D_SIG,
-    Signal::E_SIG,
-    Signal::E_SIG,
-    Signal::F_SIG,
-    Signal::G_SIG,
-    Signal::H_SIG,
-    Signal::I_SIG,
-    Signal::J_SIG,
-    Signal::K_SIG,
-    Signal::L_SIG,
-    Signal::I_SIG,
-    Signal::M_SIG,
-    Signal::N_SIG,
-    Signal::O_SIG,
-    Signal::P_SIG,
-    Signal::N_SIG,
+    Signal::A_SIG { payload: () },
+    Signal::B_SIG { payload: () },
+    Signal::C_SIG { payload: () },
+    Signal::D_SIG { payload: () },
+    Signal::E_SIG { payload: () },
+    Signal::E_SIG { payload: () },
+    Signal::F_SIG { payload: () },
+    Signal::G_SIG { payload: () },
+    Signal::H_SIG { payload: () },
+    Signal::I_SIG { payload: () },
+    Signal::J_SIG { payload: () },
+    Signal::K_SIG { payload: () },
+    Signal::L_SIG { payload: () },
+    Signal::I_SIG { payload: () },
+    Signal::M_SIG { payload: () },
+    Signal::N_SIG { payload: () },
+    Signal::O_SIG { payload: () },
+    Signal::P_SIG { payload: () },
+    Signal::N_SIG { payload: () },
 ];
 
 pub const EXPECTED: &str = concat!(
@@ -205,17 +205,18 @@ fn SmHsmTstCtx_s1_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s1-EXIT.");
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s1_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::A_SIG => {
+        Signal::A_SIG { payload } => {
             record(me, "s1-A    ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s2)
         }
-        Signal::N_SIG => {
+        Signal::N_SIG { payload } => {
             record(me, "s1-N    ::");
             HsmStateRet::SM_HISTORY(me.hist_s22.unwrap())
         }
-        Signal::L_SIG => {
+        Signal::L_SIG { payload } => {
             record(me, "s1-L    ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s12)
         }
@@ -231,9 +232,10 @@ fn SmHsmTstCtx_s11_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s11-EXIT.");
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s11_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::H_SIG => {
+        Signal::H_SIG { payload } => {
             record(me, "s11-H   ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s12)
         }
@@ -249,9 +251,10 @@ fn SmHsmTstCtx_s12_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s12-EXIT.");
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s12_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::I_SIG => {
+        Signal::I_SIG { payload } => {
             record(me, "s12-I   ::");
             HsmStateRet::SM_HISTORY(me.hist_s2.unwrap())
         }
@@ -273,17 +276,18 @@ fn SmHsmTstCtx_s2_exit_(me: &mut SmHsmTstCtx, curr: StateRef<SmHsmTstCtx>) {
     me.hist_s2 = Some(child_state(curr, &SmHsmTstCtx_s2));
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s2_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::F_SIG => {
+        Signal::F_SIG { payload } => {
             record(me, "s2-F    ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s21)
         }
-        Signal::G_SIG => {
+        Signal::G_SIG { payload } => {
             record(me, "s2-G    ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
-        Signal::K_SIG => {
+        Signal::K_SIG { payload } => {
             record(me, "s2-K    ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
@@ -299,9 +303,10 @@ fn SmHsmTstCtx_s21_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s21-EXIT.");
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s21_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::J_SIG => {
+        Signal::J_SIG { payload } => {
             record(me, "s21-J   ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s22)
         }
@@ -323,9 +328,10 @@ fn SmHsmTstCtx_s22_exit_(me: &mut SmHsmTstCtx, curr: StateRef<SmHsmTstCtx>) {
     me.hist_s22 = Some(curr);
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s22_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::E_SIG => {
+        Signal::E_SIG { payload } => {
             if !me.foo {
                 me.foo = true;
                 record(me, "s22-E   ::");
@@ -333,11 +339,11 @@ fn SmHsmTstCtx_s22_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTs
             }
             return HsmStateRet::SM_SUPER;
         }
-        Signal::M_SIG => {
+        Signal::M_SIG { payload } => {
             record(me, "s22-M   ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
-        Signal::O_SIG => {
+        Signal::O_SIG { payload } => {
             record(me, "s22-O   ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s222)
         }
@@ -353,21 +359,22 @@ fn SmHsmTstCtx_s221_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s221-EXIT.");
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s221_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::B_SIG => {
+        Signal::B_SIG { payload } => {
             record(me, "s221-B  ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s221)
         }
-        Signal::C_SIG => {
+        Signal::C_SIG { payload } => {
             record(me, "s221-C  ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s22)
         }
-        Signal::D_SIG => {
+        Signal::D_SIG { payload } => {
             record(me, "s221-D  ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s2)
         }
-        Signal::E_SIG => {
+        Signal::E_SIG { payload } => {
             if me.foo {
                 me.foo = false;
                 record(me, "s221-E  ::");
@@ -375,7 +382,7 @@ fn SmHsmTstCtx_s221_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmT
             }
             return HsmStateRet::SM_SUPER;
         }
-        Signal::J_SIG => {
+        Signal::J_SIG { payload } => {
             record(me, "s221-J  ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s21)
         }
@@ -391,9 +398,10 @@ fn SmHsmTstCtx_s222_exit_(me: &mut SmHsmTstCtx, _curr: StateRef<SmHsmTstCtx>) {
     record(me, "s222-EXIT.");
 }
 
+#[allow(unused_variables)]
 fn SmHsmTstCtx_s222_(me: &mut SmHsmTstCtx, event: &Signal) -> HsmStateRet<SmHsmTstCtx> {
     match event {
-        Signal::P_SIG => {
+        Signal::P_SIG { payload } => {
             record(me, "s222-P  ::");
             HsmStateRet::SM_TRANSITION(&SmHsmTstCtx_s1)
         }
